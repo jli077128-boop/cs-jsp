@@ -88,7 +88,7 @@ Environment=JAVA_HOME=${JAVA_HOME}
 Environment=CATALINA_HOME=${TOMCAT_HOME}
 Environment=CATALINA_BASE=${TOMCAT_HOME}
 Environment=CATALINA_PID=${TOMCAT_HOME}/temp/tomcat.pid
-Environment="JAVA_OPTS=-Dfile.encoding=UTF-8 -Djava.security.egd=file:/dev/./urandom"
+Environment="JAVA_OPTS=-Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai -Djava.security.egd=file:/dev/./urandom"
 # 数据库连接通过环境变量注入（DBUtil 读取），不改 war 里的配置文件
 Environment="CS_DB_URL=jdbc:mysql://localhost:3306/${DB_NAME}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&characterEncoding=utf8"
 Environment=CS_DB_USER=${DB_USER}
