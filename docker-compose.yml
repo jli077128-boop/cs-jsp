@@ -1,0 +1,49 @@
+# 智服 AI —— MySQL 8.4 + Tomcat 9 一键启动
+#   docker compose up -d --build
+#   浏览器打开 http://<主机IP>:8080/cs/ ，健康检查 http://<主机IP>:8080/cs/health.jsp
+# 密码请在同目录 .env 文件中修改（不要提交 .env）：
+#   MYSQL_ROOT_PASSWORD=xxx
+#   CS_DB_PASSWORD=xxx
+services:
+  db:
+    image: mysql:8.4
+    container_name: cs-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root123}
+      MYSQL_DATABASE: cs_db
+      MYSQL_USER: cs
+      MYSQL_PASSWORD: ${CS_DB_PASSWORD:-Cs@2026db}
+      TZ: Asia/Shanghai
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_general_ci"]
+    volumes:
+      # 首次启动（数据卷为空）时自动执行，建表并导入演示数据
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - cs-mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-root123}"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    # 如需在宿主机用 Navicat 连接，取消下面两行注释（注意 3306 端口冲突）
+    # ports:
+    #   - "3307:3306"
+
+  app:
+    build: .
+    image: cs-jsp:1.0.0
+    container_name: cs-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      CS_DB_URL: "jdbc:mysql://db:3306/cs_db?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&characterEncoding=utf8"
+      CS_DB_USER: cs
+      CS_DB_PASSWORD: ${CS_DB_PASSWORD:-Cs@2026db}
+      TZ: Asia/Shanghai
+    ports:
+      - "${APP_PORT:-8080}:8080"
+
+volumes:
+  cs-mysql-data:
