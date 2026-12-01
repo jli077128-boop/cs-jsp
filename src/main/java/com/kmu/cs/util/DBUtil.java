@@ -24,6 +24,8 @@ public final class DBUtil {
     /** 实际生效的配置来源，健康检查页面显示用（不含密码） */
     private static volatile String configSource = "未初始化";
     private static volatile String jdbcUrl = "";
+    /** 最近一次连接池初始化失败的根因（例如 Access denied），健康检查和错误提示里显示，方便排查 */
+    private static volatile String lastInitError = null;
 
     private DBUtil() {
     }
@@ -48,9 +50,13 @@ public final class DBUtil {
         try {
             // DBCP 工厂方法：按 properties 里的 driverClassName/url/username/password/initialSize/maxTotal... 创建连接池
             dataSource = BasicDataSourceFactory.createDataSource(p);
+            lastInitError = null;
         } catch (Exception e) {
             // 数据库没启动时应用也能先起来，访问时再重试并报错
             dataSource = null;
+            Throwable root = e;
+            while (root.getCause() != null && root.getCause() != root) root = root.getCause();
+            lastInitError = root.getClass().getSimpleName() + ": " + root.getMessage();
             System.err.println("[智服 AI] DBCP 连接池初始化失败（请检查 MySQL 是否启动、dbcpconfig.properties 账号密码）：" + e.getMessage());
         }
     }
@@ -80,7 +86,8 @@ public final class DBUtil {
 
     private static BasicDataSource ds() throws SQLException {
         if (dataSource == null) init();
-        if (dataSource == null) throw new SQLException("数据库连接失败，请检查 MySQL 是否启动，以及 CS_DB_URL / CS_DB_USER / CS_DB_PASSWORD 或 dbcpconfig.properties 中的账号密码");
+        if (dataSource == null) throw new SQLException("数据库连接失败，请检查 MySQL 是否启动，以及 CS_DB_URL / CS_DB_USER / CS_DB_PASSWORD 或 dbcpconfig.properties 中的账号密码"
+                + (lastInitError == null ? "" : "（原因：" + lastInitError + "）"));
         return dataSource;
     }
 
