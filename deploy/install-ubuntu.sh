@@ -15,8 +15,9 @@ set -euo pipefail
 TOMCAT_HOME=/opt/tomcat9
 TOMCAT_FALLBACK_VER=9.0.123
 DB_NAME=cs_db
-DB_USER=cs
-DB_PASS=123456
+DB_USER=${CS_DB_USER:-cs}
+# 数据库密码可以通过环境变量传入：sudo CS_DB_PASSWORD=xxx bash deploy/install-ubuntu.sh
+DB_PASS=${CS_DB_PASSWORD:-123456}
 APP_NAME=cs
 
 RESET_DB=0
@@ -88,6 +89,10 @@ Environment=CATALINA_HOME=${TOMCAT_HOME}
 Environment=CATALINA_BASE=${TOMCAT_HOME}
 Environment=CATALINA_PID=${TOMCAT_HOME}/temp/tomcat.pid
 Environment="JAVA_OPTS=-Dfile.encoding=UTF-8 -Djava.security.egd=file:/dev/./urandom"
+# 数据库连接通过环境变量注入（DBUtil 读取），不改 war 里的配置文件
+Environment="CS_DB_URL=jdbc:mysql://localhost:3306/${DB_NAME}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&characterEncoding=utf8"
+Environment=CS_DB_USER=${DB_USER}
+Environment=CS_DB_PASSWORD=${DB_PASS}
 ExecStart=${TOMCAT_HOME}/bin/startup.sh
 ExecStop=${TOMCAT_HOME}/bin/shutdown.sh
 Restart=on-failure
@@ -107,9 +112,8 @@ step "6/6 部署到 Tomcat 并启动"
 systemctl stop tomcat9 2>/dev/null || true
 rm -rf "$TOMCAT_HOME/webapps/${APP_NAME}" "$TOMCAT_HOME/webapps/${APP_NAME}.war"
 cp -r "target/${APP_NAME}" "$TOMCAT_HOME/webapps/${APP_NAME}"
-# 虚拟机上用专门的数据库账号 cs / 123456，端口 3306
-CONF="$TOMCAT_HOME/webapps/${APP_NAME}/WEB-INF/classes/dbcpconfig.properties"
-sed -i -E "s#^url=jdbc:mysql://[^/]+/#url=jdbc:mysql://localhost:3306/#; s#^username=.*#username=${DB_USER}#; s#^password=.*#password=${DB_PASS}#" "$CONF"
+# 数据库账号密码已写进 systemd 的 Environment=CS_DB_*，这里不再 sed 修改 dbcpconfig.properties
+chmod 600 /etc/systemd/system/tomcat9.service
 chown -R tomcat:tomcat "$TOMCAT_HOME"
 systemctl enable --now tomcat9
 
