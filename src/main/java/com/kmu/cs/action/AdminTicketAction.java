@@ -13,6 +13,7 @@ import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * 管理员工单管理：
@@ -60,7 +61,7 @@ public class AdminTicketAction extends BaseAction implements Preparable {
         tickets = ServiceFactory.TICKET.all(blank(status) ? null : status, blank(q) ? null : q).stream()
                 .filter(t -> from == null || (t.getCreateTime() != null && !t.getCreateTime().isBefore(from)))
                 .filter(t -> to == null || (t.getCreateTime() != null && t.getCreateTime().isBefore(to)))
-                .toList();
+                .collect(Collectors.toList());
         return SUCCESS;
     }
 

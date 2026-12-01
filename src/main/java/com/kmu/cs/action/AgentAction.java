@@ -7,6 +7,7 @@ import com.kmu.cs.util.Dict;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * 客服端页面（/agent 命名空间，agentStack 只允许 AGENT）：
@@ -34,13 +35,13 @@ public class AgentAction extends BaseAction {
 
     public String tickets() {
         List<Ticket> mine = ServiceFactory.TICKET.assigned(me().getId(), null);
-        List<Ticket> unassigned = ServiceFactory.TICKET.all("PENDING", null).stream().filter(t -> t.getAssigneeId() == null).toList();
+        List<Ticket> unassigned = ServiceFactory.TICKET.all("PENDING", null).stream().filter(t -> t.getAssigneeId() == null).collect(Collectors.toList());
         counts = new LinkedHashMap<>();
         for (String k : Dict.TICKET_STATUS.keySet()) counts.put(k, mine.stream().filter(t -> k.equals(t.getStatus())).count());
         total = mine.size();
         unassignedCount = unassigned.size();
         if ("pool".equals(tab)) tickets = unassigned;
-        else tickets = blank(status) ? mine : mine.stream().filter(t -> status.equals(t.getStatus())).toList();
+        else tickets = blank(status) ? mine : mine.stream().filter(t -> status.equals(t.getStatus())).collect(Collectors.toList());
         return SUCCESS;
     }
 

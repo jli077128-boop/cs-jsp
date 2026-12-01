@@ -7,6 +7,7 @@ import com.kmu.cs.util.BizException;
 
 import java.util.List;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /**
  * 管理员知识库管理。struts.xml 中：
@@ -43,7 +44,7 @@ public class AdminKnowledgeAction extends BaseAction {
         var list = ServiceFactory.KNOWLEDGE.articles(cid, blank(q) ? null : q, false);
         if ("1".equals(status) || "0".equals(status)) {
             int st = Integer.parseInt(status);
-            list = list.stream().filter(a -> a.getStatus() == st).toList();
+            list = list.stream().filter(a -> a.getStatus() == st).collect(Collectors.toList());
         }
         categories = ServiceFactory.KNOWLEDGE.categories();
         articles = list;

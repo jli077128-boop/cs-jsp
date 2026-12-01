@@ -5,6 +5,7 @@ import com.kmu.cs.entity.KbCategory;
 import com.kmu.cs.service.ServiceFactory;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 /** 用户端知识库：列表 / 搜索 / 分类筛选（execute）与详情（detail） */
 public class KnowledgeAction extends BaseAction {
@@ -36,7 +37,7 @@ public class KnowledgeAction extends BaseAction {
         }
         article = a;
         related = ServiceFactory.KNOWLEDGE.articles(a.getCategoryId(), null, true)
-                .stream().filter(x -> !x.getId().equals(a.getId())).limit(5).toList();
+                .stream().filter(x -> !x.getId().equals(a.getId())).limit(5).collect(Collectors.toList());
         return SUCCESS;
     }
 

@@ -12,6 +12,7 @@ import com.kmu.cs.util.BizException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 public class KnowledgeServiceImpl implements KnowledgeService {
 
@@ -101,7 +102,7 @@ public class KnowledgeServiceImpl implements KnowledgeService {
         }
         return score.entrySet().stream()
                 .sorted((x, y) -> y.getValue() - x.getValue())
-                .limit(topN).map(Map.Entry::getKey).toList();
+                .limit(topN).map(Map.Entry::getKey).collect(Collectors.toList());
     }
 
     @Override

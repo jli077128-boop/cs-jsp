@@ -7,6 +7,7 @@ import com.kmu.cs.util.JsonUtil;
 
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * 管理员数据看板：
@@ -25,7 +26,7 @@ public class AdminDashboardAction extends JsonAction {
         stats = ServiceFactory.STATS.dashboard();
         statsJson = JsonUtil.toJson(stats);
         onlineSessions = OnlineUserListener.onlineCount();
-        latestTickets = ServiceFactory.TICKET.all(null, null).stream().limit(5).toList();
+        latestTickets = ServiceFactory.TICKET.all(null, null).stream().limit(5).collect(Collectors.toList());
         return SUCCESS;
     }
 
