@@ -1,0 +1,31 @@
+# 配置模板：复制为 src/main/resources/dbcpconfig.properties（或直接用环境变量 CS_DB_URL / CS_DB_USER / CS_DB_PASSWORD）
+# ===== DBCP2 连接池配置（与课堂 02_strutsRegist / 04_strutsConversion 的 dbcpconfig.properties 写法一致）=====
+# 由 com.kmu.cs.util.DBUtil 通过 BasicDataSourceFactory.createDataSource(props) 读取
+# 数据库地址 / 账号 / 密码推荐用环境变量注入（优先级高于本文件），不要把真实密码提交到仓库：
+#   CS_DB_URL       例如 jdbc:mysql://localhost:3306/cs_db?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&characterEncoding=utf8
+#   CS_DB_USER      例如 cs
+#   CS_DB_PASSWORD  数据库密码
+# 也可以用 JVM 参数 -Dcs.db.url / -Dcs.db.user / -Dcs.db.password。
+# 本地开发不想设环境变量时，可以在本地把下面的 password 填上，但不要 commit（模板见 dbcpconfig.properties.example）。
+
+# 连接设置
+driverClassName=com.mysql.cj.jdbc.Driver
+url=jdbc:mysql://localhost:3306/cs_db?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&characterEncoding=utf8
+username=cs
+password=请改成你的数据库密码
+
+# 初始化连接数
+initialSize=5
+# 最大连接数量
+maxTotal=20
+# 最大空闲连接
+maxIdle=10
+# 最小空闲连接
+minIdle=2
+# 获取连接时最长等待时间（毫秒），超时抛异常
+maxWaitMillis=10000
+
+# 取连接时检测连接是否可用（MySQL 8 小时断开问题）
+validationQuery=SELECT 1
+testOnBorrow=true
+defaultAutoCommit=true
