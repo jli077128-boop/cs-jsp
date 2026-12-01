@@ -97,6 +97,10 @@ public class TicketServiceImpl implements TicketService {
     /** 新建工单的公共部分（在事务里执行） */
     private long doCreate(Ticket in, Long userId) {
         if (in.getTitle() == null || in.getTitle().isBlank()) throw new BizException("请填写问题标题");
+        if (in.getTitle().trim().length() > 100) throw new BizException("标题不能超过 100 个字");
+        if (in.getContent() != null && in.getContent().length() > 2000) throw new BizException("问题描述不能超过 2000 个字");
+        // 分类只接受字典里的值，防止通过表单参数写入任意字符串
+        if (in.getCategory() != null && !Arrays.asList(Dict.TICKET_CATEGORIES).contains(in.getCategory())) in.setCategory(null);
         String text = in.getTitle() + (in.getContent() == null ? "" : in.getContent());
         String[] auto = Rules.classify(text);
         Ticket t = new Ticket();
@@ -204,10 +208,18 @@ public class TicketServiceImpl implements TicketService {
             throw new BizException("标记为「已解决」时必须填写处理说明");
     }
 
+    /** 越权检查：客服只能处理分配给自己的工单或尚未分配的工单（管理员不受限） */
+    private static void checkAgentOwns(Ticket t, SysUser me) {
+        if ("AGENT".equals(me.getRole()) && t.getAssigneeId() != null && !t.getAssigneeId().equals(me.getId()))
+            throw new BizException("该工单已分配给其他客服，无权操作");
+    }
+
     @Override
     public void updateStatus(Long id, String status, String remark, SysUser me) {
         Ticket t = ticketDao.findById(id);
         if (t == null) throw new BizException("工单不存在");
+        if (remark != null && remark.length() > 255) throw new BizException("处理说明不能超过 255 个字");
+        checkAgentOwns(t, me);
         if (!Dict.STATUS_ACTION_TEXT.containsKey(status)) throw new BizException("状态不正确");
         // 用户只能关闭自己的工单（确认已解决）
         if ("USER".equals(me.getRole()) && (!t.getUserId().equals(me.getId()) || !"CLOSED".equals(status))) throw new BizException("无权操作");
@@ -244,7 +256,10 @@ public class TicketServiceImpl implements TicketService {
     @Override
     public void addNote(Long id, String content, SysUser me) {
         if (content == null || content.isBlank()) throw new BizException("备注不能为空");
-        if (ticketDao.findById(id) == null) throw new BizException("工单不存在");
+        if (content.length() > 255) throw new BizException("备注不能超过 255 个字");
+        Ticket t = ticketDao.findById(id);
+        if (t == null) throw new BizException("工单不存在");
+        checkAgentOwns(t, me);
         addRecord(id, me.getId(), me.getNickname(), "PROCESS", content);
     }
 
