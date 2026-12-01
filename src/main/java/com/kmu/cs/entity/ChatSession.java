@@ -51,7 +51,9 @@ public class ChatSession {
     public void setUserColor(String userColor) { this.userColor = userColor; }
 
     public String getStatusText() {
-        return switch (status == null ? "" : status) { case "QUEUE" -> "排队中"; case "ENDED" -> "已结束"; default -> "进行中"; };
+        if ("QUEUE".equals(status)) return "排队中";
+        if ("ENDED".equals(status)) return "已结束";
+        return "进行中";
     }
     public String getStartTimeStr() { return TimeFmt.full(startTime); }
     public String getFriendlyTime() { return TimeFmt.friendly(startTime); }

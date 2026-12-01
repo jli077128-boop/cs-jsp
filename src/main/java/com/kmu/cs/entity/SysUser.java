@@ -49,7 +49,9 @@ public class SysUser {
 
     /** 角色中文名，JSP 中用 ${u.roleText} */
     public String getRoleText() {
-        return switch (role == null ? "" : role) { case "ADMIN" -> "管理员"; case "AGENT" -> "客服"; default -> "用户"; };
+        if ("ADMIN".equals(role)) return "管理员";
+        if ("AGENT".equals(role)) return "客服";
+        return "用户";
     }
     /** 头像上显示的首字 */
     public String getInitial() { return nickname == null || nickname.isEmpty() ? "?" : nickname.substring(0, 1); }

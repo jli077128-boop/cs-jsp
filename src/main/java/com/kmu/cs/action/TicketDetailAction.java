@@ -50,21 +50,22 @@ public class TicketDetailAction extends BaseAction {
         SysUser me = me();
         try {
             switch (op == null ? "" : op) {
-                case "status" -> {
+                case "status":
                     ServiceFactory.TICKET.updateStatus(id, status, trim(remark), me);
                     flash("工单已更新为「" + Dict.TICKET_STATUS.getOrDefault(status, status) + "」");
-                }
-                case "note" -> {
+                    break;
+                case "note":
                     if ("USER".equals(me.getRole())) throw new BizException("无权操作");
                     ServiceFactory.TICKET.addNote(id, trim(remark), me);
                     flash("已添加处理记录");
-                }
-                case "assign" -> {
+                    break;
+                case "assign":
                     if (!"ADMIN".equals(me.getRole())) throw new BizException("只有管理员可以分配工单");
                     ServiceFactory.TICKET.assign(id, agentId, me);
                     flash("已分配客服");
-                }
-                default -> throw new BizException("未知操作");
+                    break;
+                default:
+                    throw new BizException("未知操作");
             }
         } catch (BizException e) {
             flashError(e.getMessage());

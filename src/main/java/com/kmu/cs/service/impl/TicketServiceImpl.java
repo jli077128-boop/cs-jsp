@@ -183,11 +183,12 @@ public class TicketServiceImpl implements TicketService {
         if ("PROCESSING".equals(status) && t.getAssigneeId() == null && "AGENT".equals(me.getRole())) t.setAssigneeId(me.getId());
         t.setUpdateTime(LocalDateTime.now());
         ticketDao.update(t);
-        String action = switch (status) {
-            case "RESOLVED" -> "RESOLVE";
-            case "CLOSED" -> "CLOSE";
-            default -> "PROCESS";
-        };
+        String action;
+        switch (status) {
+            case "RESOLVED": action = "RESOLVE"; break;
+            case "CLOSED": action = "CLOSE"; break;
+            default: action = "PROCESS";
+        }
         addRecord(id, me.getId(), me.getNickname(), action, remark != null && !remark.isBlank() ? remark : Dict.STATUS_ACTION_TEXT.get(status));
     }
 

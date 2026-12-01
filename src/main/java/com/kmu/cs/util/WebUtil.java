@@ -18,19 +18,15 @@ public final class WebUtil {
 
     /** 按角色返回登录后的首页（Struts Action 地址，不含 contextPath） */
     public static String homeOf(String role) {
-        return switch (role == null ? "" : role) {
-            case "ADMIN" -> "/admin/dashboard.action";
-            case "AGENT" -> "/agent/workbench.action";
-            default -> "/user/home.action";
-        };
+        if ("ADMIN".equals(role)) return "/admin/dashboard.action";
+        if ("AGENT".equals(role)) return "/agent/workbench.action";
+        return "/user/home.action";
     }
 
     /** 角色对应的命名空间前缀（登录后只允许跳回本角色命名空间下的地址） */
     public static String namespaceOf(String role) {
-        return switch (role == null ? "" : role) {
-            case "ADMIN" -> "/admin/";
-            case "AGENT" -> "/agent/";
-            default -> "/user/";
-        };
+        if ("ADMIN".equals(role)) return "/admin/";
+        if ("AGENT".equals(role)) return "/agent/";
+        return "/user/";
     }
 }

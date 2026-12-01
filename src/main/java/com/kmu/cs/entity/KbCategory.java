@@ -35,17 +35,17 @@ public class KbCategory {
     /** 把现代版存的 Element Plus 图标名映射成 Remix Icon 的 class */
     public String getIconClass() {
         if (icon != null && icon.startsWith("ri-")) return icon;
-        return switch (icon == null ? "" : icon) {
-            case "User" -> "ri-shield-user-line";
-            case "Wallet" -> "ri-wallet-3-line";
-            case "RefreshLeft" -> "ri-refund-2-line";
-            case "Van" -> "ri-truck-line";
-            case "Tickets" -> "ri-bill-line";
-            case "Trophy" -> "ri-vip-crown-2-line";
-            case "Monitor" -> "ri-smartphone-line";
-            case "ChatLineSquare" -> "ri-feedback-line";
-            default -> "ri-file-text-line";
-        };
+        switch (icon == null ? "" : icon) {
+            case "User": return "ri-shield-user-line";
+            case "Wallet": return "ri-wallet-3-line";
+            case "RefreshLeft": return "ri-refund-2-line";
+            case "Van": return "ri-truck-line";
+            case "Tickets": return "ri-bill-line";
+            case "Trophy": return "ri-vip-crown-2-line";
+            case "Monitor": return "ri-smartphone-line";
+            case "ChatLineSquare": return "ri-feedback-line";
+            default: return "ri-file-text-line";
+        }
     }
     public String getColor1() { return color == null ? "#4f7cff" : color.split(",")[0]; }
     public String getColor2() { String[] c = color == null ? new String[0] : color.split(","); return c.length > 1 ? c[1] : getColor1(); }
