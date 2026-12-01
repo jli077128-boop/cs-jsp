@@ -1,21 +1,59 @@
 # 智服 AI —— AI 智能对话客服与工单系统（Struts 2 版）
 
-> 课题 39A · 经典 **Java EE 8（`javax.*`）+ Struts 2 MVC** 实现：**Struts 2（Action / 拦截器 / OGNL / 标签库 / 校验 / 类型转换）+ JSP + DBCP 连接池 + JDBC/DAO + WebSocket**，不使用 Spring。
-> 课堂案例 `00_strutsOGNL`、`01_strutsParams`、`02_strutsRegist`、`03_strutsParams`、`04_strutsConversion` 的知识点在项目里都有对应的真实功能，见「三、课堂知识点对照表」。
-> 数据库表结构与演示数据和现代版（Spring Boot + Vue）完全相同，可以共用一个 `cs_db` 库。
+> 课题 39A · 作者：李嘉辉（昆明学院 软件工程，学号 24110741072）· 课程：Java EE 程序设计
+> 部署文档：**[DEPLOY.md](DEPLOY.md)**（从零部署、验证脚本、故障排查）
+
+## 项目简介
+
+“智服 AI”是一个面向电商/平台售后场景的**智能客服 + 工单系统**：用户先和 AI 客服对话（知识库匹配或可选的大模型），解决不了时**转人工**（WebSocket 实时聊天）或**提交工单**；客服在工作台接入会话、处理工单；管理员维护知识库、分配工单、查看数据看板。
+项目使用经典 **Java EE 8（`javax.*`）+ Struts 2 MVC** 实现：Struts 2（Action / 拦截器 / OGNL / 标签库 / 校验 / 类型转换）+ JSP + DBCP 连接池 + JDBC/DAO + WebSocket，不使用 Spring，**不使用 Jakarta EE / Tomcat 10+**。
+
+## 技术栈
 
 | 技术 | 版本 |
 | --- | --- |
-| JDK | 17 ~ 24（代码按 `release 17` 编译） |
-| MVC 框架 | **Struts 2 框架，6.x 系列最新版 6.12.0**（`struts2-core` + `struts2-json-plugin`） |
-| JavaEE 规范 | **Java EE 8**（`javax.servlet` Servlet 4.0、JSP 2.3 + EL 3.0、JSTL 1.2、`javax.websocket` 1.1） |
-| Web 容器 | **Apache Tomcat 9.0.x**（必须是 9） |
-| 数据库 / 连接池 | MySQL 8.x / **Apache Commons DBCP2 2.14**（`dbcpconfig.properties`） |
+| JavaEE 规范 | **Java EE 8**（`javax.servlet` Servlet 4.0、`javax.servlet.jsp` JSP 2.3 + EL 3.0、JSTL 1.2、`javax.websocket` 1.1），仓库中没有任何 `jakarta.*` |
+| Web 容器 | **Apache Tomcat 9.0.x**（必须是 9；实测 9.0.124） |
+| JDK | **11**（`maven.compiler.release=11`，符合课程 JDK 8/11 基线） |
+| 构建 | Maven 3.8+（实测 3.9.11），打包为 `cs.war`，上下文路径 `/cs` |
+| MVC 框架 | **Struts 2 框架，6.x 系列 6.12.0**（`struts2-core` + `struts2-json-plugin`，6.x 是最后一个 javax 版本线） |
+| 数据库 / 连接池 | **MySQL 8**（实测 8.4.13）/ Apache Commons DBCP2 2.14，连接信息可由环境变量 `CS_DB_URL` / `CS_DB_USER` / `CS_DB_PASSWORD` 注入 |
 | 页面 | JSP + **Struts 标签 `<s:…>`** + JSTL/EL，原生 JS fetch，ECharts 5 |
-| 其他 | jBCrypt（密码加密）、Gson（JSON 序列化辅助）、Remix Icon（图标） |
+| 其他 | jBCrypt（密码加密）、Gson（JSON）、Remix Icon（图标） |
 
 > **为什么是 Struts 6 而不是 Struts 7？** Struts 7 已改用 Jakarta EE（`jakarta.servlet`），只能跑在 Tomcat 10+；
-> Struts 6.x 是最后一个基于 `javax.servlet` 的版本线，正好对应 Java EE 8 + Tomcat 9，和老师课堂上用的 Struts 2 写法（`struts.xml`、`ActionSupport`、OGNL、`<s:>` 标签）完全一致。
+> Struts 6.x 是最后一个基于 `javax.servlet` 的版本线，正好对应 Java EE 8 + Tomcat 9，和课堂上的 Struts 2 写法（`struts.xml`、`ActionSupport`、OGNL、`<s:>` 标签）一致。
+
+## 核心功能
+
+| 角色 | 功能 |
+| --- | --- |
+| 用户 | 注册/登录、帮助中心与知识库搜索、AI 智能对话、转人工实时聊天、提交工单（AI 自动分类与优先级）、查看工单进度、确认已解决并关闭、服务评价 |
+| 客服 | 工作台（WebSocket 实时接入会话、AI 推荐回复）、一键建单、处理工单（状态流转 + 处理记录） |
+| 管理员 | 数据看板（ECharts）、知识库管理（含批量新增）、工单管理（筛选、按日期查询、分配客服）、用户管理 |
+
+**业务规则（不只是 CRUD）**：工单状态按“待处理 → 处理中 → 已解决 → 已关闭”流转；标记「已解决」必须填写处理说明；用户只能在「已解决」后确认关闭自己的工单；「已关闭」为终态，不能再变更状态或重新分配；客服只能处理分配给自己或尚未分配的工单（见 `service/impl/TicketServiceImpl.java`）。
+
+## 本地开发启动（5 步）
+
+1. 安装 JDK 11、Maven 3.8+、MySQL 8、**Tomcat 9**；
+2. 建库：`mysql -uroot -p --default-character-set=utf8mb4 < sql/init.sql`；
+3. 配置数据库：设置环境变量 `CS_DB_URL`、`CS_DB_USER`、`CS_DB_PASSWORD`（或参考 `src/main/resources/dbcpconfig.properties.example` 在本地填写 `dbcpconfig.properties`，**不要提交密码**）；
+4. IDEA 中配置 Tomcat 9 Local，部署 `cs-jsp:war exploded`，Application context 填 `/cs`（或 `mvn clean package` 后把 `target/cs.war` 放进 `webapps/`）；
+5. 打开 <http://localhost:8080/cs/>，演示账号 `admin` / `agent01` / `user01`，密码 `123456`；健康检查 <http://localhost:8080/cs/health.jsp>。
+
+服务器部署（Linux 手动 / Ubuntu 一键脚本 / Docker Compose）与常见问题见 **[DEPLOY.md](DEPLOY.md)**；部署后执行 `bash deploy/verify.sh http://<IP>:8080/cs` 自检。
+
+## 配对部署验证
+
+> 课程实验六~八要求：本项目由搭档按 DEPLOY.md 独立部署。以下内容由搭档部署完成后填写。
+
+- 本项目已由 **（搭档姓名）** 在 **（环境：例如 Windows 11 + JDK 11 + Tomcat 9.0.x + MySQL 8.0）** 中独立部署成功（**成功 / 部分成功 / 未成功**）。
+- 部署记录：（搭档仓库中的部署记录链接 / issue 链接）
+- 证据截图：（链接或 `docs/pair-deploy/` 下的截图）
+- 搭档反馈及本项目据此做的修改：（填写）
+
+我部署搭档项目的记录：搭档项目 <https://github.com/gushi396/javaee-score-management>，在 Linux + JDK 11 + Tomcat 9.0.124 + MySQL 8.4 上从 `git clone` 部署成功（详见实验六报告）。
 
 ---
 
@@ -64,7 +102,7 @@
 > ⚠️ **必须用 Tomcat 9.0.x**。Tomcat 10/10.1/11 改成了 `jakarta.*` 包名，无法运行 `javax.*` 应用（会出现 404、`ClassNotFoundException: javax.servlet.Filter` 等）。
 
 ### 1. 准备环境
-1. **JDK 17 ~ 24**：`java -version` 能看到版本号即可。
+1. **JDK 11**：`java -version` 显示 11.x（课程基线 JDK 8/11，本项目按 release 11 编译）。
 2. **MySQL 8**：确保服务已启动（`services.msc` → `MySQL80` 正在运行）。
 3. **Tomcat 9**：<https://tomcat.apache.org/download-90.cgi> 下载 Core 的 `64-bit Windows zip`，解压到没有中文和空格的目录，例如 `D:\dev\apache-tomcat-9.0.x`。
 
@@ -74,12 +112,12 @@
 mysql -uroot -p --default-character-set=utf8mb4 < sql\init.sql
 ```
 
-### 3. 修改连接池配置 `src/main/resources/dbcpconfig.properties`
+### 3. 配置数据库连接（推荐环境变量 `CS_DB_URL` / `CS_DB_USER` / `CS_DB_PASSWORD`，优先级高于下面的文件）
 ```properties
 driverClassName=com.mysql.cj.jdbc.Driver
 url=jdbc:mysql://localhost:3306/cs_db?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&characterEncoding=utf8
 username=root
-password=123456        # ← 改成你自己 MySQL 的密码（123456 只是占位）
+password=              # 仓库中留空；用环境变量 CS_DB_PASSWORD，或只在本地填写、不要提交
 initialSize=5
 maxTotal=20
 maxIdle=10
@@ -114,7 +152,7 @@ cd cs-jsp
 sudo bash deploy/install-ubuntu.sh
 ```
 
-脚本会自动：安装 OpenJDK 17、Maven、MySQL 8 → 创建数据库账号 `cs / 123456` 并导入 `sql/init.sql` → 下载 Tomcat 9 到 `/opt/tomcat9` 并注册成 `tomcat9` 系统服务 → 用阿里云镜像 `mvn package` → 部署为 `/cs` 并启动。
+脚本会自动：安装 OpenJDK 11、Maven、MySQL 8 → 创建数据库账号 `cs`（密码可用 `CS_DB_PASSWORD` 环境变量指定，默认 123456） 并导入 `sql/init.sql` → 下载 Tomcat 9 到 `/opt/tomcat9` 并注册成 `tomcat9` 系统服务 → 用阿里云镜像 `mvn package` → 部署为 `/cs` 并启动。
 
 - 结束时会打印访问地址，例如 `http://192.168.x.x:8080/cs/`，在虚拟机里或宿主机浏览器都能打开（VMware 用 NAT 或桥接网络均可）。
 - 改了代码后：`git pull && sudo bash deploy/install-ubuntu.sh` 重新部署（数据保留）；加 `--reset-db` 会重置为演示数据。
@@ -164,8 +202,11 @@ sudo bash deploy/install-ubuntu.sh
 
 ```
 cs-jsp/
-├── pom.xml                         Maven（war，release 17）：struts2-core / struts2-json-plugin 6.12.0、commons-dbcp2、jstl、mysql-connector-j …
-├── sql/init.sql                    建库建表 + 演示数据（未改动）
+├── pom.xml                         Maven（war，release 11）：struts2-core / struts2-json-plugin 6.12.0、commons-dbcp2、jstl、mysql-connector-j …
+├── DEPLOY.md                       从零部署指南 + 故障分支
+├── Dockerfile / docker-compose.yml tomcat:9.0-jdk11 + mysql:8.4
+├── deploy/                         install-ubuntu.sh（一键部署）、verify.sh（部署后验证）、maven-settings.xml（阿里云镜像）
+├── sql/init.sql                    建库建表 + 演示数据
 ├── src/main/java/com/kmu/cs/
 │   ├── action/                     Struts Action（extends ActionSupport）
 │   │   ├── BaseAction / JsonAction           公共父类（SessionAware、flash 提示）/ json 接口父类
@@ -234,7 +275,7 @@ llm.model=deepseek-chat
 | --- | --- |
 | 部署后全部 404，日志有 `javax.servlet` 的 `ClassNotFoundException` | 用成了 Tomcat 10/11，请换 **Tomcat 9.0.x** |
 | 访问 `/cs/user/home`（没有 `.action`）404 | Struts 只处理 `*.action`，请用 `/cs/user/home.action` 或直接访问 `/cs/` |
-| 页面 500，提示数据库连接失败 | MySQL 没启动，或 `dbcpconfig.properties` 账号密码不对；改完重新部署 |
+| 页面 500，提示数据库连接失败 | MySQL 没启动，或 `CS_DB_*` 环境变量 / `dbcpconfig.properties` 账号密码不对；访问 `/cs/health.jsp` 看 `db.error`，详见 DEPLOY.md 9.2 |
 | 启动日志有一行 `WARN … Instead of using deprecated xwork-conversion.properties …` | 正常。项目同时保留了课堂写法 `xwork-conversion.properties` 和 Struts 6 推荐的 `struts-conversion.properties`；删掉其中一个即可消除 |
 | 想看 OGNL 详细报错 | 临时把 struts.xml 中 `struts.devMode` 改成 `true`（演示 / 提交时改回 `false`） |
 | 控制台中文乱码 | Tomcat VM options 加 `-Dfile.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8` |
@@ -249,4 +290,6 @@ llm.model=deepseek-chat
 - `e2e_test.py`：134 项 HTTP + WebSocket 测试 —— 原有业务全流程（三种角色、AI 问答、工单流转、转人工实时聊天、知识库 / 用户 / 工单管理），以及 Struts 专项：拦截器登录跳转与回跳、403 forbidden、注册字段校验、DateConverter 合法 / 非法日期、`List<KbArticle>` 批量保存与校验、ModelDriven 回显与防篡改、OGNL 页面、json 结果、excludePattern。
 - `ui_test.py`：25 项真实浏览器测试并截图（`screenshots/01~21`）。
 
-测试环境：JDK 21 + **Tomcat 9.0.123** + MariaDB（MySQL 兼容），Struts 6.12.0，`struts.devMode=false`：e2e 134/134、UI 25/25 全部通过；无 500、无 JS 报错，Tomcat 日志中没有 OGNL / Struts 异常（只有上面提到的一条 conversion 文件过时 WARN）。
+最近一次回归（2026-12-01，改为 JDK 11 编译并加入工单状态流转规则、环境变量配置之后）：**JDK 11.0.33 + Tomcat 9.0.124 + MySQL 8.4.13**，`python3 test-scripts/e2e_test.py http://localhost:8081/cs` 结果 134/134 通过。
+
+早期测试环境：JDK 21 + **Tomcat 9.0.123** + MariaDB（MySQL 兼容），Struts 6.12.0，`struts.devMode=false`：e2e 134/134、UI 25/25 全部通过；无 500、无 JS 报错，Tomcat 日志中没有 OGNL / Struts 异常（只有上面提到的一条 conversion 文件过时 WARN）。
