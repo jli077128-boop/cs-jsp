@@ -28,11 +28,11 @@ public class ChatEndpoint {
     public void onOpen(Session session, EndpointConfig config) throws Exception {
         // Tomcat 为每次握手复制一份 EndpointConfig，所以 userProperties 是这个连接私有的
         Object u = config.getUserProperties().get("loginUser");
-        if (!(u instanceof SysUser su)) {
+        if (!(u instanceof SysUser)) {
             session.close(new CloseReason(CloseReason.CloseCodes.VIOLATED_POLICY, "not login"));
             return;
         }
-        this.user = su;
+        this.user = (SysUser) u;
         session.setMaxIdleTimeout(0);
         ChatHub.join(user.getId(), user.getRole(), session);
         session.getBasicRemote().sendText("{\"type\":\"hello\",\"role\":\"" + user.getRole() + "\"}");

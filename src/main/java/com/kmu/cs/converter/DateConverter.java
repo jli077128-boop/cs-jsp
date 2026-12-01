@@ -38,6 +38,6 @@ public class DateConverter extends StrutsTypeConverter {
     @Override
     @SuppressWarnings("rawtypes")
     public String convertToString(Map context, Object o) {
-        return o instanceof Date d ? new SimpleDateFormat(PATTERN).format(d) : null;
+        return o instanceof Date ? new SimpleDateFormat(PATTERN).format((Date) o) : null;
     }
 }

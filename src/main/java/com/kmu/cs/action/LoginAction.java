@@ -33,7 +33,7 @@ public class LoginAction extends BaseAction {
         try {
             SysUser u = ServiceFactory.USER.login(trim(username), password);
             // 防止会话固定攻击：登录成功后让旧 session 失效，再放入登录用户（SessionMap 会新建 session）
-            if (session instanceof SessionMap sm) sm.invalidate();
+            if (session instanceof SessionMap) ((SessionMap<String, Object>) session).invalidate();
             u.setPassword(null);
             session.put(WebUtil.LOGIN_USER, u);
             String prefix = WebUtil.namespaceOf(u.getRole());

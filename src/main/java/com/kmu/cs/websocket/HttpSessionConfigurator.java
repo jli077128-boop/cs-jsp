@@ -11,7 +11,8 @@ public class HttpSessionConfigurator extends ServerEndpointConfig.Configurator {
     @Override
     public void modifyHandshake(ServerEndpointConfig sec, HandshakeRequest request, HandshakeResponse response) {
         Object hs = request.getHttpSession();
-        if (hs instanceof HttpSession session) {
+        if (hs instanceof HttpSession) {
+            HttpSession session = (HttpSession) hs;
             Object u = session.getAttribute(WebUtil.LOGIN_USER);
             if (u != null) sec.getUserProperties().put("loginUser", u);
         }

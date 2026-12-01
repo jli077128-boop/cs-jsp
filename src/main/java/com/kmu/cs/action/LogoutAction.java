@@ -6,7 +6,7 @@ import org.apache.struts2.dispatcher.SessionMap;
 public class LogoutAction extends BaseAction {
     @Override
     public String execute() {
-        if (session instanceof SessionMap sm) sm.invalidate();
+        if (session instanceof SessionMap) ((SessionMap<String, Object>) session).invalidate();
         return SUCCESS;
     }
 }
