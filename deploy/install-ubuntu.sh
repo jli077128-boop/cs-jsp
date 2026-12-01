@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =========================================================
 # 智服 AI —— Ubuntu 一键部署脚本（Ubuntu 22.04 / 24.04）
-# 安装 JDK 17 + Maven + MySQL 8 + Tomcat 9，导入数据库，打包并启动。
+# 安装 JDK 11 + Maven + MySQL 8 + Tomcat 9，导入数据库，打包并启动。
 #
 # 用法（在项目根目录执行）：
 #   sudo bash deploy/install-ubuntu.sh            # 首次部署 / 改代码后重新部署
@@ -31,10 +31,10 @@ cd "$PROJECT_DIR"
 step() { echo; echo "==> $*"; }
 
 # ---------- 1. 安装依赖 ----------
-step "1/6 安装 JDK 17、Maven、MySQL、curl"
+step "1/6 安装 JDK 11、Maven、MySQL、curl"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -y
-apt-get install -y openjdk-17-jdk-headless maven mysql-server curl tar
+apt-get install -y openjdk-11-jdk-headless maven mysql-server curl tar
 JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")"
 echo "JAVA_HOME=$JAVA_HOME"
 java -version
