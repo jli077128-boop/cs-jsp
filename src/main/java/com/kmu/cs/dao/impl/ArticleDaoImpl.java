@@ -37,7 +37,7 @@ public class ArticleDaoImpl extends BaseDao implements ArticleDao {
         }
         if (keyword != null && !keyword.isBlank()) {
             sql.append(" AND (a.question LIKE ? OR a.keywords LIKE ? OR a.answer LIKE ?)");
-            String k = "%" + keyword.trim() + "%";
+            String k = like(keyword);
             args.add(k);
             args.add(k);
             args.add(k);

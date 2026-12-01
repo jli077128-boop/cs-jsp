@@ -23,6 +23,15 @@ public abstract class BaseDao {
         T map(ResultSet rs) throws SQLException;
     }
 
+    /**
+     * LIKE 模糊查询参数：转义用户输入里的 \ % _ 三个通配字符，再在两边加 %。
+     * PreparedStatement 已经防住了 SQL 注入，这里防的是用户输入 "%" 时匹配出全部数据。
+     */
+    protected static String like(String keyword) {
+        String k = keyword.trim().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+        return "%" + k + "%";
+    }
+
     private void bind(PreparedStatement ps, Object... args) throws SQLException {
         for (int i = 0; i < args.length; i++) ps.setObject(i + 1, args[i]);
     }

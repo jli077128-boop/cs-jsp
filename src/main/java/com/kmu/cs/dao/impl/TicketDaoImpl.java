@@ -65,8 +65,8 @@ public class TicketDaoImpl extends BaseDao implements TicketDao {
         }
         if (keyword != null && !keyword.isBlank()) {
             sql.append(" AND (t.title LIKE ? OR t.ticket_no LIKE ?)");
-            args.add("%" + keyword + "%");
-            args.add("%" + keyword + "%");
+            args.add(like(keyword));
+            args.add(like(keyword));
         }
         sql.append(" ORDER BY t.create_time DESC");
         return query(sql.toString(), MAPPER, args.toArray());

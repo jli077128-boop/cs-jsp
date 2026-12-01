@@ -47,7 +47,7 @@ public class UserDaoImpl extends BaseDao implements UserDao {
         }
         if (keyword != null && !keyword.isBlank()) {
             sql.append(" AND (username LIKE ? OR nickname LIKE ? OR phone LIKE ?)");
-            String k = "%" + keyword + "%";
+            String k = like(keyword);
             args.add(k);
             args.add(k);
             args.add(k);
