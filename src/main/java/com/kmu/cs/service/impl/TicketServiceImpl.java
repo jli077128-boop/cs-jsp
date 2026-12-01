@@ -25,9 +25,14 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** 工单：提交、查询、状态流转、分配、处理记录、AI 分类（业务规则与现代版一致） */
 public class TicketServiceImpl implements TicketService {
@@ -171,6 +176,34 @@ public class TicketServiceImpl implements TicketService {
         }
     }
 
+    /**
+     * 业务规则：工单状态流转（状态机）。
+     *   PENDING(待处理)    → PROCESSING / CLOSED
+     *   PROCESSING(处理中) → RESOLVED / PENDING
+     *   RESOLVED(已解决)   → CLOSED / PROCESSING（用户不满意可退回处理中）
+     *   CLOSED(已关闭)     → 终态，不允许再变更状态、不允许重新分配
+     */
+    private static final Map<String, Set<String>> FLOW = new HashMap<>();
+
+    static {
+        FLOW.put("PENDING", new HashSet<>(Arrays.asList("PROCESSING", "CLOSED")));
+        FLOW.put("PROCESSING", new HashSet<>(Arrays.asList("RESOLVED", "PENDING")));
+        FLOW.put("RESOLVED", new HashSet<>(Arrays.asList("CLOSED", "PROCESSING")));
+        FLOW.put("CLOSED", Collections.emptySet());
+    }
+
+    /** 校验一次状态变更是否合法，不合法抛 BizException（页面上以错误提示显示） */
+    static void checkTransition(String from, String to, String remark) {
+        String fromText = Dict.TICKET_STATUS.getOrDefault(from, from);
+        String toText = Dict.TICKET_STATUS.getOrDefault(to, to);
+        if ("CLOSED".equals(from)) throw new BizException("工单已关闭，不能再变更状态（问题未解决请重新提交工单）");
+        if (from.equals(to)) throw new BizException("工单当前已经是「" + fromText + "」");
+        if (!FLOW.getOrDefault(from, Collections.emptySet()).contains(to))
+            throw new BizException("不允许从「" + fromText + "」直接变更为「" + toText + "」");
+        if ("RESOLVED".equals(to) && (remark == null || remark.trim().isEmpty()))
+            throw new BizException("标记为「已解决」时必须填写处理说明");
+    }
+
     @Override
     public void updateStatus(Long id, String status, String remark, SysUser me) {
         Ticket t = ticketDao.findById(id);
@@ -178,6 +211,8 @@ public class TicketServiceImpl implements TicketService {
         if (!Dict.STATUS_ACTION_TEXT.containsKey(status)) throw new BizException("状态不正确");
         // 用户只能关闭自己的工单（确认已解决）
         if ("USER".equals(me.getRole()) && (!t.getUserId().equals(me.getId()) || !"CLOSED".equals(status))) throw new BizException("无权操作");
+        if ("USER".equals(me.getRole()) && !"RESOLVED".equals(t.getStatus())) throw new BizException("客服标记「已解决」后才能确认关闭");
+        checkTransition(t.getStatus(), status, remark);
         t.setStatus(status);
         // 客服开始处理一个没人负责的工单时，自动分配给自己
         if ("PROCESSING".equals(status) && t.getAssigneeId() == null && "AGENT".equals(me.getRole())) t.setAssigneeId(me.getId());
@@ -195,8 +230,10 @@ public class TicketServiceImpl implements TicketService {
     @Override
     public void assign(Long id, Long agentId, SysUser me) {
         Ticket t = ticketDao.findById(id);
-        SysUser agent = userDao.findById(agentId);
+        SysUser agent = agentId == null ? null : userDao.findById(agentId);
         if (t == null || agent == null || !"AGENT".equals(agent.getRole())) throw new BizException("工单或客服不存在");
+        if ("CLOSED".equals(t.getStatus())) throw new BizException("已关闭的工单不能重新分配");
+        if (agent.getStatus() == null || agent.getStatus() != 1) throw new BizException("该客服账号已被禁用，不能分配");
         t.setAssigneeId(agentId);
         if ("PENDING".equals(t.getStatus())) t.setStatus("PROCESSING");
         t.setUpdateTime(LocalDateTime.now());

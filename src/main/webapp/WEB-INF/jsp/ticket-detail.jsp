@@ -145,6 +145,7 @@
                 </c:if>
                 <section class="glass panel rise rise-2">
                     <h3 class="section-title">处理工单</h3>
+                    <p class="muted" style="font-size:12px;margin:-4px 0 10px">状态流转规则：待处理 → 处理中 → 已解决 → 已关闭；标记「已解决」须填写处理说明；「已关闭」为终态，不可再变更或重新分配。</p>
                     <form method="post" action="${ctx}/ticket/update.action">
                         <input type="hidden" name="id" value="${t.id}"><input type="hidden" name="op" value="status">
                         <div class="field">
