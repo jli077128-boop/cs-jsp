@@ -13,9 +13,9 @@
 | 技术 | 版本 |
 | --- | --- |
 | JavaEE 规范 | **Java EE 8**（`javax.servlet` Servlet 4.0、`javax.servlet.jsp` JSP 2.3 + EL 3.0、JSTL 1.2、`javax.websocket` 1.1），仓库中没有任何 `jakarta.*` |
-| Web 容器 | **Apache Tomcat 9.0.x**（必须是 9；实测 9.0.124） |
+| Web 容器 | **Apache Tomcat 9.0.x**（必须是 9；作者实测 9.0.123） |
 | JDK | **11**（`maven.compiler.release=11`，符合课程 JDK 8/11 基线） |
-| 构建 | Maven 3.8+（实测 3.9.11），打包为 `cs.war`，上下文路径 `/cs` |
+| 构建 | Maven 3.8+（作者实测 3.9.16），打包为 `cs.war`，上下文路径 `/cs` |
 | MVC 框架 | **Struts 2 框架，6.x 系列 6.12.0**（`struts2-core` + `struts2-json-plugin`，6.x 是最后一个 javax 版本线） |
 | 数据库 / 连接池 | **MySQL 8**（实测 8.4.13）/ Apache Commons DBCP2 2.14，连接信息可由环境变量 `CS_DB_URL` / `CS_DB_USER` / `CS_DB_PASSWORD` 注入 |
 | 页面 | JSP + **Struts 标签 `<s:…>`** + JSTL/EL，原生 JS fetch，ECharts 5 |
@@ -42,7 +42,7 @@
 4. IDEA 中配置 Tomcat 9 Local，部署 `cs-jsp:war exploded`，Application context 填 `/cs`（或 `mvn clean package` 后把 `target/cs.war` 放进 `webapps/`）；
 5. 打开 <http://localhost:8080/cs/>，演示账号 `admin` / `agent01` / `user01`，密码 `123456`；健康检查 <http://localhost:8080/cs/health.jsp>。
 
-服务器部署（Linux 手动 / Ubuntu 一键脚本 / Docker Compose）与常见问题见 **[DEPLOY.md](DEPLOY.md)**；部署后执行 `bash deploy/verify.sh http://<IP>:8080/cs` 自检。
+部署方式（Linux 手动 / Ubuntu 一键脚本 / Docker Compose / **Windows 手动，第 8A 节**）与常见问题见 **[DEPLOY.md](DEPLOY.md)**；部署后打开 `/cs/health.jsp` 自检（Linux 还可执行 `bash deploy/verify.sh http://<IP>:8080/cs`）。
 
 ## 配对部署验证
 
@@ -53,7 +53,9 @@
 - 证据截图：（链接或 `docs/pair-deploy/` 下的截图）
 - 搭档反馈及本项目据此做的修改：（填写）
 
-我部署搭档项目的记录：搭档项目 <https://github.com/gushi396/javaee-score-management>，在 Linux + JDK 11 + Tomcat 9.0.124 + MySQL 8.4 上从 `git clone` 部署成功（详见实验六报告）。
+我部署搭档项目的记录：搭档项目 <https://github.com/gushi396/class-score-system>（HEAD 46adfb0），在 Windows 11 + JDK 11.0.33 + Tomcat 9.0.123 + MySQL 8.4.13 上从 `git clone` 按其 DEPLOY.md 部署：打包、部署、curl 验证通过；演示账号登录失败的原因与文档建议已提交 [Issue #1](https://github.com/gushi396/class-score-system/issues/1)（详见实验六报告）。
+
+> 搭档部署本项目时，Windows 电脑请按 [DEPLOY.md 第 8A 节](DEPLOY.md#8a-方式-dwindows-1011-手动部署) 操作，部署后打开 `http://localhost:8080/cs/health.jsp` 截图（地址栏可见）。
 
 ---
 
@@ -135,6 +137,7 @@ maxWaitMillis=10000
   copy target\cs.war D:\dev\apache-tomcat-9.0.x\webapps\
   D:\dev\apache-tomcat-9.0.x\bin\startup.bat
   ```
+  数据库账号密码推荐写在 Tomcat 的 `bin\setenv.bat`（`set "CS_DB_PASSWORD=..."`，整行加引号），完整步骤和常见问题见 [DEPLOY.md 第 8A 节](DEPLOY.md)。
 - 浏览器打开 **<http://localhost:8080/cs/>** → 自动跳到 `login.action`。登录页底部有三个演示账号按钮。
 
 ### 5. 导入 MyEclipse（与课堂项目同一个 IDE）
@@ -290,6 +293,6 @@ llm.model=deepseek-chat
 - `e2e_test.py`：134 项 HTTP + WebSocket 测试 —— 原有业务全流程（三种角色、AI 问答、工单流转、转人工实时聊天、知识库 / 用户 / 工单管理），以及 Struts 专项：拦截器登录跳转与回跳、403 forbidden、注册字段校验、DateConverter 合法 / 非法日期、`List<KbArticle>` 批量保存与校验、ModelDriven 回显与防篡改、OGNL 页面、json 结果、excludePattern。
 - `ui_test.py`：25 项真实浏览器测试并截图（`screenshots/01~21`）。
 
-最近一次回归（2026-12-01，改为 JDK 11 编译并加入工单状态流转规则、环境变量配置之后）：**JDK 11.0.33 + Tomcat 9.0.124 + MySQL 8.4.13**，`python3 test-scripts/e2e_test.py http://localhost:8081/cs` 结果 134/134 通过。
+运行方法：`python3 test-scripts/e2e_test.py http://localhost:8080/cs`（需先部署好应用并导入演示数据）。
 
-早期测试环境：JDK 21 + **Tomcat 9.0.123** + MariaDB（MySQL 兼容），Struts 6.12.0，`struts.devMode=false`：e2e 134/134、UI 25/25 全部通过；无 500、无 JS 报错，Tomcat 日志中没有 OGNL / Struts 异常（只有上面提到的一条 conversion 文件过时 WARN）。
+最近一次部署验证（2026-12-03，**Windows 11 + JDK 11.0.33 + Tomcat 9.0.123 + MySQL 8.4.13**，命令行 `startup.bat` 启动，非 IDE）：`/cs/health.jsp` 返回 `UP`（7 张表、10 个用户），数据库连接由 `CS_DB_*` 环境变量注入；故障演练中故意把数据库密码改错，health.jsp 返回 `DOWN` 并给出 `Access denied` 根因，改回后恢复 `UP`。
