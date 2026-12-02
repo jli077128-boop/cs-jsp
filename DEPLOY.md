@@ -36,8 +36,8 @@ Ubuntu 安装示例：
 sudo apt update
 sudo apt install -y openjdk-11-jdk-headless maven mysql-server git curl
 # Tomcat 9（不要用 apt 里的 tomcat10）
-cd /opt && sudo curl -fLO https://archive.apache.org/dist/tomcat/tomcat-9/v9.0.124/bin/apache-tomcat-9.0.124.tar.gz
-sudo tar -xzf apache-tomcat-9.0.124.tar.gz && sudo mv apache-tomcat-9.0.124 tomcat9
+cd /opt && sudo curl -fLO https://archive.apache.org/dist/tomcat/tomcat-9/v9.0.123/bin/apache-tomcat-9.0.123.tar.gz
+sudo tar -xzf apache-tomcat-9.0.123.tar.gz && sudo mv apache-tomcat-9.0.123 tomcat9
 ```
 > 下载慢可以换成 `https://mirrors.aliyun.com/apache/tomcat/tomcat-9/` 下对应版本。
 
