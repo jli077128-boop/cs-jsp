@@ -1,6 +1,6 @@
 # DEPLOY.md —— 智服 AI（cs-jsp）从零部署指南
 
-> 目标：一个没有参与开发的人，照着本文能在一台新的 Linux 服务器（或 Windows 电脑）上把项目跑起来并验证。
+> 目标：一个没有参与开发的人，照着本文能在一台新的 Linux 服务器或 Windows 电脑上把项目跑起来并验证。Windows 用户直接看 **第 8A 节**。
 > 技术基线：**Java EE 8（`javax.*`）+ Struts 2.6.x + Tomcat 9 + JDK 11 + Maven 3.8+ + MySQL 8**。
 > **不能用 Tomcat 10/10.1/11，也不能用 Struts 7**（它们是 `jakarta.*`，本项目会 404 / ClassNotFoundException）。
 
@@ -16,6 +16,7 @@
 | A. Linux 手动部署（Tomcat 9 + war） | 云服务器 / 虚拟机，想看清每一步 | 本文第 1–6 节 |
 | B. Ubuntu 一键脚本 | Ubuntu 22.04/24.04 新机器，有 sudo | `sudo bash deploy/install-ubuntu.sh`（第 7 节） |
 | C. Docker Compose | 装了 Docker 的机器 | `docker compose up -d --build`（第 8 节） |
+| D. Windows 手动部署 | Windows 10/11 电脑（课堂同学最常见） | `setenv.bat` + `startup.bat`（第 8A 节） |
 
 ---
 
@@ -138,7 +139,75 @@ bash deploy/verify.sh http://localhost:8080/cs
 ```
 - 8080 被占用：`APP_PORT=8090 docker compose up -d`，访问 `http://<IP>:8090/cs/`。
 - 重置数据：`docker compose down -v`（会删除数据卷）后重新 `up`。
-- 说明：作者开发环境没有 Docker，`Dockerfile` / `docker-compose.yml` 只做过静态检查（镜像标签存在、YAML 可解析）；实际验证过的是方式 A（Tomcat 9 + war）。如运行中遇到问题请提 issue。
+- 说明：作者没有实际运行过 Docker 方案，`Dockerfile` / `docker-compose.yml` 只做过静态检查（镜像标签存在、YAML 可解析）；作者实测通过的是直接部署（Windows：方式 D；Ubuntu 虚拟机：方式 B）。如运行中遇到问题请提 issue。
+
+## 8A. 方式 D：Windows 10/11 手动部署
+
+> 作者在 **Windows 11 + Eclipse Temurin JDK 11.0.33 + Maven 3.9.16 + Tomcat 9.0.123 + MySQL 8.4.13（端口 3307）** 上按本节实测通过（2026-12-03）。下面路径以 `D:\apache-tomcat-9.0.123` 为例，换成你自己的；**路径里不要有中文和空格**。
+> 以下命令都在 **cmd**（命令提示符）里执行，不是 PowerShell。
+
+**1）检查环境**
+```bat
+java -version
+mvn -v
+mysql --version
+D:\apache-tomcat-9.0.123\bin\version.bat
+```
+期望：`11.x`、`Apache Maven 3.8+`（其中 `Java version: 11.x`）、`Ver 8.x`、`Apache Tomcat/9.0.x`。
+`mysql` 不是内部命令时，用完整路径，例如 `"C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe"`。
+
+**2）获取代码并打包**
+```bat
+git clone https://github.com/jli077128-boop/cs-jsp.git
+cd cs-jsp
+mvn -B clean package -s deploy\maven-settings.xml
+dir target\cs.war
+```
+期望：`BUILD SUCCESS`，`target\cs.war` 存在（约 11 MB）。
+
+**3）建库建账号、导入数据**：SQL 与第 3 节相同。MySQL 不在 3306 时加 `-P 端口`：
+```bat
+mysql -uroot -p -P 3306 --default-character-set=utf8mb4 < sql\init.sql
+mysql -ucs -p -P 3306 cs_db -e "SELECT COUNT(*) FROM sys_user;"
+```
+期望：最后一条输出 `10`。
+
+**4）写 `bin\setenv.bat`**（Tomcat 的 `catalina.bat` 启动时会自动调用它；没有就新建）：
+```bat
+notepad D:\apache-tomcat-9.0.123\bin\setenv.bat
+```
+内容（端口、密码换成你自己的）：
+```bat
+set "CS_DB_URL=jdbc:mysql://localhost:3306/cs_db?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&characterEncoding=utf8"
+set "CS_DB_USER=cs"
+set "CS_DB_PASSWORD=换成你的密码"
+set "JAVA_OPTS=%JAVA_OPTS% -Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai"
+```
+- **每行都必须写成 `set "名=值"`（引号包住整个 名=值）**：URL 里的 `&` 在 cmd 中是命令分隔符，不加引号会被截断。
+- 每个 `set` 单独一行，保存时编码选 ANSI 或 UTF-8 均可（内容只有英文）。
+
+**5）部署并启动**
+```bat
+set "CATALINA_HOME=D:\apache-tomcat-9.0.123"
+copy target\cs.war %CATALINA_HOME%\webapps\
+%CATALINA_HOME%\bin\startup.bat
+```
+- 第一行必须**单独执行**后再执行后面的命令（原因见 9.9）。
+- 会弹出一个 Tomcat 窗口，看到 `Server startup in [xxxx] milliseconds` 即启动完成；不要关这个窗口。
+
+**6）验证**（Windows 自带 `curl.exe`）
+```bat
+curl.exe -s http://localhost:8080/cs/health.jsp
+```
+期望：`"status": "UP"`，`db.status` 为 `OK`，`tables` 为 7，`users` 为 10，`configSource` 为 `dbcpconfig.properties + 覆盖(CS_DB_URL, CS_DB_USER, CS_DB_PASSWORD)`。
+然后浏览器打开 `http://localhost:8080/cs/`，用 `user01 / 123456` 登录。`deploy/verify.sh` 是 bash 脚本，Windows 下可在 Git Bash 中运行，或只用上面的 health.jsp 加浏览器验证。
+
+**7）改配置后重启**（shutdown 与 startup 分两行执行）
+```bat
+set "CATALINA_HOME=D:\apache-tomcat-9.0.123"
+%CATALINA_HOME%\bin\shutdown.bat
+%CATALINA_HOME%\bin\startup.bat
+```
 
 ---
 
@@ -146,7 +215,7 @@ bash deploy/verify.sh http://localhost:8080/cs
 
 ### 9.1 端口冲突
 现象：`startup.sh` 后访问不到，`catalina.out` 有 `java.net.BindException: Address already in use` 或 `Failed to initialize connector [Connector[HTTP/1.1-8080]]`。
-排查：`ss -lntp | grep 8080`（Windows：`netstat -ano | findstr 8080`）找出占用进程。
+排查：`ss -lntp | grep 8080`（Windows：`netstat -ano | findstr :8080`，再用 `tasklist | findstr <PID>` 看是哪个程序）找出占用进程。
 解决：停掉占用进程；或改 `conf/server.xml` 中 `<Connector port="8080"` 为 8081，**同时**把 `<Server port="8005"` 改为 8006（同机跑两个 Tomcat 时两个端口都要不同），访问地址相应改端口。
 
 ### 9.2 数据库连接失败
@@ -157,7 +226,7 @@ bash deploy/verify.sh http://localhost:8080/cs
 3. `Access denied` → 账号密码或授权主机不对（`'cs'@'localhost'` 与 `'cs'@'127.0.0.1'` 是两个账号）；
 4. `Unknown database` → 没执行 `sql/init.sql`；
 5. `Public Key Retrieval is not allowed` → URL 缺 `allowPublicKeyRetrieval=true`。
-改完环境变量必须**重启 Tomcat**（`shutdown.sh && startup.sh`）。
+改完环境变量必须**重启 Tomcat**（Linux：`shutdown.sh && startup.sh`；Windows：见 8A 第 7 步）。Windows 上检查的是 `bin\setenv.bat` 是否每行都是 `set "名=值"`。
 
 ### 9.3 Tomcat 版本不对
 现象：部署后所有页面 404，日志有 `java.lang.ClassNotFoundException: javax.servlet.Filter` 或 `StrutsPrepareAndExecuteFilter` 无法加载。
@@ -187,6 +256,17 @@ bash deploy/verify.sh http://localhost:8080/cs
 
 ### 9.8 外网访问不到
 本机 `curl http://localhost:8080/cs/health.jsp` 正常但手机打不开：检查云安全组入方向 8080、`ufw status`、以及访问的是公网 IP 而不是 `172.x/10.x` 内网 IP。
+
+### 9.9 Windows 下的 Tomcat 启停问题
+| 现象 | 原因 | 解决 |
+| --- | --- | --- |
+| `The CATALINA_HOME environment variable is not defined correctly` | 新开的 cmd 窗口里没有 `CATALINA_HOME`，又不是在 Tomcat 的 `bin` 目录下执行 | 先单独执行 `set "CATALINA_HOME=D:\apache-tomcat-9.0.123"`，或 `cd /d D:\apache-tomcat-9.0.123\bin` 再执行 |
+| `set "CATALINA_HOME=..." && %CATALINA_HOME%\bin\shutdown.bat` 提示“系统找不到指定的路径”，旧 Tomcat 没停 | cmd 在执行整行之前就展开了 `%CATALINA_HOME%`，此时 `set` 还没生效 | `set` 和后面的命令**分两行**执行 |
+| `shutdown.bat` 报 `Connection refused`（端口 8005） | Tomcat 本来就没在运行 | 可以忽略，直接 `startup.bat` |
+| 改了 `setenv.bat` 但 health.jsp 还是旧配置 | 旧 Tomcat 没停掉，或 `setenv.bat` 不在 `bin` 目录、文件名写成了 `setenv.bat.txt` | 关掉旧的 Tomcat 窗口再启动；资源管理器打开“文件扩展名”确认文件名 |
+| `type` 查看配置文件时中文注释乱码 | cmd 默认 GBK，文件是 UTF-8，只是显示问题 | 先执行 `chcp 65001` 再 `type` |
+
+**健康检查故障演练（作者实测）**：把 `setenv.bat` 中的 `CS_DB_PASSWORD` 故意改错并重启，`health.jsp` 返回 `"status": "DOWN"`，`db.error` 直接给出 `Access denied for user 'cs'@'localhost' (using password: YES)`；改回正确密码重启后恢复 `UP`。部署时看到 DOWN，先看 `db.error`，再按 9.2 排查。
 
 ---
 
