@@ -2,3 +2,11 @@ target/
 .idea/
 *.iml
 out/
+
+# 本地 IDE / 运行产物（不要提交）
+.smarttomcat/
+.vscode/
+*.log
+logs/
+# 本地数据库配置副本（含密码）
+*.local.properties
