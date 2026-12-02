@@ -1,0 +1,5 @@
+<div class="bar">
+  <span>智服 AI 客服工单系统 · 实验三</span>
+  <span>当前用户：<c:out value="${sessionScope.loginUser.nickname}"/>（<c:out value="${sessionScope.loginUser.username}"/>）
+    | <a href="${pageContext.request.contextPath}/logout">注销</a></span>
+</div>

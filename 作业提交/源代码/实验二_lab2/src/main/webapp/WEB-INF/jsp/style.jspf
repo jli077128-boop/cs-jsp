@@ -1,0 +1,11 @@
+<style>
+ body{font-family:"Noto Sans CJK SC",sans-serif;margin:24px 32px;color:#222}
+ h2{margin:0 0 6px} .sub{color:#666;font-size:13px;margin-bottom:14px}
+ table{border-collapse:collapse;width:100%;font-size:14px} th,td{border:1px solid #ccc;padding:6px 8px;text-align:left}
+ th{background:#eef2f8} .p-高{color:#c62828;font-weight:bold} .p-中{color:#e08a00} .p-低{color:#2e7d32}
+ .msg{background:#e8f5e9;border:1px solid #a5d6a7;padding:6px 10px;margin:8px 0}
+ .err{background:#fdecea;border:1px solid #f5a8a3;color:#b71c1c;padding:6px 10px;margin:8px 0}
+ a.btn,button{display:inline-block;background:#1f6feb;color:#fff;padding:5px 14px;border-radius:4px;text-decoration:none;border:0;font-size:14px}
+ form label{display:inline-block;width:80px;vertical-align:top} form div{margin:10px 0}
+ input[type=text],select,textarea{width:360px;padding:4px;font-size:14px}
+</style>
