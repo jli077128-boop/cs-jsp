@@ -1,12 +1,12 @@
-/* 智服 AI —— 公共脚本：Ajax 封装、提示、Markdown 渲染、WebSocket（带轮询降级） */
+/* \u667a\u670d AI \u2014\u2014 \u516c\u5171\u811a\u672c\uff1aAjax \u5c01\u88c5\u3001\u63d0\u793a\u3001Markdown \u6e32\u67d3\u3001WebSocket\uff08\u5e26\u8f6e\u8be2\u964d\u7ea7\uff09 */
 (function () {
   const CTX = window.CTX || '';
 
   /**
-   * fetch 封装：POST 以表单格式（application/x-www-form-urlencoded）提交，
-   * 这样 Struts2 的 params 拦截器能把参数直接注入到 Action 属性（如 sessionId、question）；
-   * 后端 <result type="json"> 返回 {code,msg,data}，这里返回其中的 data，失败抛出 Error。
-   * url 形如 '/api/chat/ask.action'（struts.action.extension=action）
+   * fetch \u5c01\u88c5\uff1aPOST \u4ee5\u8868\u5355\u683c\u5f0f\uff08application/x-www-form-urlencoded\uff09\u63d0\u4ea4\uff0c
+   * \u8fd9\u6837 Struts2 \u7684 params \u62e6\u622a\u5668\u80fd\u628a\u53c2\u6570\u76f4\u63a5\u6ce8\u5165\u5230 Action \u5c5e\u6027\uff08\u5982 sessionId\u3001question\uff09\uff1b
+   * \u540e\u7aef <result type="json"> \u8fd4\u56de {code,msg,data}\uff0c\u8fd9\u91cc\u8fd4\u56de\u5176\u4e2d\u7684 data\uff0c\u5931\u8d25\u629b\u51fa Error\u3002
+   * url \u5f62\u5982 '/api/chat/ask.action'\uff08struts.action.extension=action\uff09
    */
   async function api(url, body, method) {
     const opt = { method: method || (body === undefined ? 'GET' : 'POST'), headers: { 'X-Requested-With': 'fetch' }, credentials: 'same-origin' };
@@ -18,9 +18,9 @@
     }
     const resp = await fetch(CTX + url, opt);
     let json;
-    try { json = await resp.json(); } catch (e) { throw new Error('服务器返回异常（' + resp.status + '）'); }
-    if (json.code === 401) { toast('登录已过期，请重新登录', 'err'); setTimeout(() => location.href = CTX + '/login.action', 900); throw new Error(json.msg); }
-    if (json.code !== 200) throw new Error(json.msg || '请求失败');
+    try { json = await resp.json(); } catch (e) { throw new Error('\u670d\u52a1\u5668\u8fd4\u56de\u5f02\u5e38\uff08' + resp.status + '\uff09'); }
+    if (json.code === 401) { toast('\u767b\u5f55\u5df2\u8fc7\u671f\uff0c\u8bf7\u91cd\u65b0\u767b\u5f55', 'err'); setTimeout(() => location.href = CTX + '/login.action', 900); throw new Error(json.msg); }
+    if (json.code !== 200) throw new Error(json.msg || '\u8bf7\u6c42\u5931\u8d25');
     return json.data;
   }
 
@@ -40,7 +40,7 @@
     return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  /** 极简 Markdown（与服务端 Md.java 规则一致）：先转义再处理加粗 / 列表 / 段落 */
+  /** \u6781\u7b80 Markdown\uff08\u4e0e\u670d\u52a1\u7aef Md.java \u89c4\u5219\u4e00\u81f4\uff09\uff1a\u5148\u8f6c\u4e49\u518d\u5904\u7406\u52a0\u7c97 / \u5217\u8868 / \u6bb5\u843d */
   function md(src) {
     const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`(.+?)`/g, '<code>$1</code>');
     let out = '', list = null, para = [];
@@ -49,7 +49,7 @@
       const line = raw.trim();
       let m, type = null, item = null;
       if ((m = line.match(/^[-*] (.*)/))) { type = 'ul'; item = m[1]; }
-      else if ((m = line.match(/^\d+[.、] (.*)/))) { type = 'ol'; item = m[1]; }
+      else if ((m = line.match(/^\d+[.\u3001] (.*)/))) { type = 'ol'; item = m[1]; }
       if (item !== null) {
         flush();
         if (list !== type) { if (list) out += '</' + list + '>'; out += '<' + type + '>'; list = type; }
@@ -65,9 +65,9 @@
   }
 
   /**
-   * 实时通道：优先 WebSocket；连不上（或断开）时自动改为 Ajax 轮询。
-   * onEvent(evt) 收到 {type:'msg'|'accepted'|'queue'|'end'...}
-   * pollFn() 轮询函数（由页面提供），WebSocket 不可用时每 2.5 秒调用一次
+   * \u5b9e\u65f6\u901a\u9053\uff1a\u4f18\u5148 WebSocket\uff1b\u8fde\u4e0d\u4e0a\uff08\u6216\u65ad\u5f00\uff09\u65f6\u81ea\u52a8\u6539\u4e3a Ajax \u8f6e\u8be2\u3002
+   * onEvent(evt) \u6536\u5230 {type:'msg'|'accepted'|'queue'|'end'...}
+   * pollFn() \u8f6e\u8be2\u51fd\u6570\uff08\u7531\u9875\u9762\u63d0\u4f9b\uff09\uff0cWebSocket \u4e0d\u53ef\u7528\u65f6\u6bcf 2.5 \u79d2\u8c03\u7528\u4e00\u6b21
    */
   function realtime(onEvent, pollFn) {
     let ws = null, timer = null, ping = null, retry = 0, mode = 'none';
@@ -97,7 +97,7 @@
     return { get mode() { return mode; }, onMode: f => { listeners.push(f); f(mode); }, pollNow: () => pollFn && pollFn() };
   }
 
-  /** 原生 <dialog> 弹窗：data-open="#id" 打开，data-close 关闭 */
+  /** \u539f\u751f <dialog> \u5f39\u7a97\uff1adata-open="#id" \u6253\u5f00\uff0cdata-close \u5173\u95ed */
   document.addEventListener('click', e => {
     const o = e.target.closest('[data-open]');
     if (o) { const d = document.querySelector(o.dataset.open); if (d) { if (o.dataset.fill) fillForm(d, JSON.parse(o.dataset.fill)); d.showModal(); } }
@@ -113,7 +113,7 @@
     if (b && !f.dataset.noLock) { setTimeout(() => { b.disabled = true; }, 0); }
   });
 
-  /** 用 data-fill 的 JSON 填充弹窗里的表单（编辑时用） */
+  /** \u7528 data-fill \u7684 JSON \u586b\u5145\u5f39\u7a97\u91cc\u7684\u8868\u5355\uff08\u7f16\u8f91\u65f6\u7528\uff09 */
   function fillForm(dialog, data) {
     const form = dialog.querySelector('form');
     if (!form) return;
@@ -128,12 +128,12 @@
     if (title) title.textContent = data.id ? title.dataset.edit : title.dataset.add;
   }
 
-  /** 秒数 → “3 分 20 秒” */
+  /** \u79d2\u6570 \u2192 \u201c3 \u5206 20 \u79d2\u201d */
   function dur(sec) {
     sec = Math.max(0, Math.floor(sec));
-    if (sec < 60) return sec + ' 秒';
-    if (sec < 3600) return Math.floor(sec / 60) + ' 分 ' + (sec % 60) + ' 秒';
-    return Math.floor(sec / 3600) + ' 小时 ' + Math.floor(sec % 3600 / 60) + ' 分';
+    if (sec < 60) return sec + ' \u79d2';
+    if (sec < 3600) return Math.floor(sec / 60) + ' \u5206 ' + (sec % 60) + ' \u79d2';
+    return Math.floor(sec / 3600) + ' \u5c0f\u65f6 ' + Math.floor(sec % 3600 / 60) + ' \u5206';
   }
 
   window.ZF = { api, toast, esc, md, realtime, dur, CTX, bot: CTX + '/static/img/bot.svg' };

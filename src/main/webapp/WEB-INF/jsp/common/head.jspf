@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="${ctx}/static/vendor/remixicon/remixicon.css">
     <link rel="stylesheet" href="${ctx}/static/css/app.css">
     <script>window.CTX = '${ctx}';</script>
-    <script src="${ctx}/static/js/app.js"></script>
+       <script src="${ctx}/static/js/app.js" charset="UTF-8"></script>
 </head>
 <body>
 <div class="aurora" aria-hidden="true">
