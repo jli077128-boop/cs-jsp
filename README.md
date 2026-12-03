@@ -173,6 +173,71 @@ sudo bash deploy/install-ubuntu.sh
 - 日志：`sudo tail -f /opt/tomcat9/logs/catalina.out`；重启：`sudo systemctl restart tomcat9`。
 - `git clone` 太慢时，可以在 GitHub 页面 Code → Download ZIP，拷进虚拟机解压后同样执行脚本。
 
+### 7. Ubuntu 手动部署（逐条命令，不用脚本）
+想看清每一步、或脚本中途失败时，按下面顺序在虚拟机终端执行（Ubuntu 22.04 / 24.04，Tomcat 装在 `/opt/tomcat9`）。
+
+**① 安装 JDK 11、Maven、MySQL、Tomcat 9**
+```bash
+sudo apt update
+sudo apt install -y openjdk-11-jdk-headless maven mysql-server git curl
+java -version && mvn -v                     # Java 应为 11.x
+cd /opt
+sudo curl -fLO https://archive.apache.org/dist/tomcat/tomcat-9/v9.0.123/bin/apache-tomcat-9.0.123.tar.gz
+sudo tar -xzf apache-tomcat-9.0.123.tar.gz && sudo mv apache-tomcat-9.0.123 tomcat9
+sudo chown -R $USER /opt/tomcat9
+```
+> Tomcat 下载慢可换 `https://mirrors.aliyun.com/apache/tomcat/tomcat-9/` 下对应版本；不要用 apt 里的 tomcat10。
+
+**② 获取代码并打包**
+```bash
+cd ~
+git clone https://github.com/jli077128-boop/cs-jsp.git
+cd cs-jsp
+mvn -B clean package -s deploy/maven-settings.xml   # 阿里云镜像，看到 BUILD SUCCESS
+ls -l target/cs.war
+```
+
+**③ 建库、建账号、导入演示数据**
+```bash
+sudo mysql <<'SQL'
+CREATE DATABASE IF NOT EXISTS cs_db DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+CREATE USER IF NOT EXISTS 'cs'@'localhost' IDENTIFIED BY '换成你的密码';
+GRANT ALL PRIVILEGES ON cs_db.* TO 'cs'@'localhost';
+FLUSH PRIVILEGES;
+SQL
+sudo mysql --default-character-set=utf8mb4 < sql/init.sql            # 会重建 cs_db 中的 7 张表
+mysql -ucs -p cs_db -e "SHOW TABLES; SELECT COUNT(*) FROM sys_user;"   # 7 张表、10 个用户
+```
+
+**④ 配置数据库连接（环境变量）**
+```bash
+cat > /opt/tomcat9/bin/setenv.sh <<'END'
+export JAVA_OPTS="-Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai"
+export CS_DB_URL='jdbc:mysql://127.0.0.1:3306/cs_db?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&characterEncoding=utf8'
+export CS_DB_USER=cs
+export CS_DB_PASSWORD='换成你的密码'
+END
+chmod 700 /opt/tomcat9/bin/setenv.sh
+```
+
+**⑤ 部署并启动**
+```bash
+cp target/cs.war /opt/tomcat9/webapps/cs.war
+/opt/tomcat9/bin/startup.sh
+tail -n 50 /opt/tomcat9/logs/catalina.out   # 出现 Deployment of web application archive [.../cs.war] has finished
+sudo ufw allow 8080/tcp                      # 防火墙开着时
+```
+
+**⑥ 验证**
+```bash
+curl -s http://localhost:8080/cs/health.jsp      # "status": "UP"，db.status = "OK"
+bash deploy/verify.sh http://localhost:8080/cs   # 7 项全部 [PASS]
+hostname -I                                      # 查虚拟机 IP
+```
+宿主机浏览器打开 `http://<虚拟机IP>:8080/cs/`，用 `user01 / 123456` 登录。
+
+**更新与停止**：改代码后 `git pull && mvn -B clean package -s deploy/maven-settings.xml && cp target/cs.war /opt/tomcat9/webapps/`（Tomcat 自动重新部署）；停止用 `/opt/tomcat9/bin/shutdown.sh`。端口冲突、数据库连接失败等见 [DEPLOY.md 第 9 节](DEPLOY.md)。
+
 ---
 
 ## 三、课堂知识点对照表（答辩 / 写报告用）
