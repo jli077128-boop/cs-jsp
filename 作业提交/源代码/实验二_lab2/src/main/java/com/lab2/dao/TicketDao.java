@@ -18,7 +18,7 @@ public class TicketDao {
             + "?useUnicode=true&characterEncoding=utf8&connectionTimeZone=%2B08:00"
             + "&forceConnectionTimeZoneToSession=true&useSSL=false&allowPublicKeyRetrieval=true";
     private static final String USER = "lab_user";
-    private static final String PASSWORD = "Lab@2026";
+    private static final String PASSWORD = "ChangeMe@123";
 
     static {
         try {
