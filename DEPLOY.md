@@ -217,6 +217,7 @@ set "CATALINA_HOME=D:\apache-tomcat-9.0.123"
 现象：`startup.sh` 后访问不到，`catalina.out` 有 `java.net.BindException: Address already in use` 或 `Failed to initialize connector [Connector[HTTP/1.1-8080]]`。
 排查：`ss -lntp | grep 8080`（Windows：`netstat -ano | findstr :8080`，再用 `tasklist | findstr <PID>` 看是哪个程序）找出占用进程。
 解决：停掉占用进程；或改 `conf/server.xml` 中 `<Connector port="8080"` 为 8081，**同时**把 `<Server port="8005"` 改为 8006（同机跑两个 Tomcat 时两个端口都要不同），访问地址相应改端口。
+另一种做法（搭档配对部署时采用）：**不另起 Tomcat**，把 `cs.war` 复制到已在运行的那个 Tomcat 9 的 `webapps\`，作为第二个上下文 `/cs` 与原项目并存（两个 war 名不同即可）。注意：这样做时该 Tomcat 进程的环境变量在启动时就已固定，**新写的 `setenv.bat` / `CS_DB_*` 不会生效**，必须重启这个 Tomcat，或临时改用 `WEB-INF/classes/dbcpconfig.properties` 回退（仅本机，不要提交密码）；用 `health.jsp` 的 `db.configSource` 确认实际生效的是哪一种。
 
 ### 9.2 数据库连接失败
 现象：`health.jsp` 返回 503 / `"status": "DOWN"`，或页面 500“数据库连接失败”；日志有 `Access denied for user`、`Communications link failure`、`Unknown database 'cs_db'`。
