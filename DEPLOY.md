@@ -271,6 +271,25 @@ set "CATALINA_HOME=D:\apache-tomcat-9.0.123"
 
 ---
 
+### 9.10 公网部署时限制 health.jsp
+
+`health.jsp` 不需要登录，会返回 Tomcat/JDK/MySQL 版本、数据库地址和连接失败时的错误信息，适合部署时自检，但不应对公网开放。上线到公网后任选一种做法：
+
+- 前面有 Nginx 反向代理时，只允许本机访问：
+
+```nginx
+location = /cs/health.jsp {
+    allow 127.0.0.1;
+    deny  all;
+    proxy_pass http://127.0.0.1:8080;
+}
+```
+
+  之后在服务器上用 `curl -s http://127.0.0.1:8080/cs/health.jsp` 自检，外网访问返回 403。
+- 没有 Nginx、只是课堂演示：验证完成后把 `webapps/cs/health.jsp` 删除或改名（重新部署 war 会恢复，需要时再删）；云安全组只给自己的 IP 放行 8080。
+
+（这一条来自搭档配对部署时的反馈。）
+
 ## 10. 停止与更新
 
 ```bash

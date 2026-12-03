@@ -21,5 +21,5 @@
 - 实验一至三为独立的 Maven war 项目，各自 `mvn clean package` 后部署到 Tomcat 9（上下文 /lab1、/lab2、/lab3），数据库脚本在各自 `sql/` 目录。
 - 实验四至八使用同一个个人项目，即本仓库根目录的 cs-jsp，部署见 [DEPLOY.md](../DEPLOY.md)，项目说明见 [README.md](../README.md)。
 - 技术基线：Java EE 8（javax.*）+ Tomcat 9 + JDK 11 + Maven 3.8+ + MySQL 8，未使用 Jakarta EE。
-- 实验八报告中记录的代码最终提交为 `8ba36504f44ed605456dc2cc1ad442bb72aca793`（8ba3650）。此后的提交只修改文档与作业文件（DEPLOY.md Windows 章节、README、本文件夹、.gitignore），`src/` 代码未变，可用 `git diff 8ba3650 HEAD --stat -- src pom.xml` 核对（输出为空）。
+- 实验八报告中记录的代码最终提交为 `8ba36504f44ed605456dc2cc1ad442bb72aca793`（8ba3650）。此后的提交只修改文档与作业文件（DEPLOY.md Windows 章节与 9.1、9.10、README 及配对部署验证、docs/pair-deploy 截图、本文件夹、.gitignore），`src/` 代码未变，可用 `git diff 8ba3650 HEAD --stat -- src pom.xml` 核对（输出为空）。
 - 配对部署：搭档刘志翎已于 2026-12-03 按 DEPLOY.md 独立部署本项目成功，结果见实验七任务 1 与根目录 README「配对部署验证」小节。

@@ -63,7 +63,7 @@
 - 部署中遇到的问题：① 8080 已被搭档自己的项目占用（DEPLOY.md 9.1），处理为在同一个 Tomcat 中追加 `/cs` 上下文；② 仓库 `dbcpconfig.properties` 密码为空，未注入 `CS_DB_*` 时 health 为 DOWN（9.2），因复用已运行的 Tomcat 无法追加环境变量，改用本地 properties 回退后恢复 UP。
 - 部署记录：搭档实验六报告（[class-score-system/reports](https://github.com/gushi396/class-score-system/tree/main/reports) 中的 `24110741114刘志翎JavaEE实验6.docx`）。
 - 证据截图：[health.jsp UP](docs/pair-deploy/partner-health-up.png) · [user01 登录后首页](docs/pair-deploy/partner-user01-login.png)
-- 搭档反馈：DEPLOY.md 可复现性评分 5/5；建议补充“同一 Tomcat 追加第二个上下文”的并存部署方式，并说明“复用已运行的 Tomcat 时环境变量不会生效”；health.jsp 在公网部署时应限制访问。
+- 搭档反馈：DEPLOY.md 可复现性评分 5/5；建议补充“同一 Tomcat 追加第二个上下文”的并存部署方式，并说明“复用已运行的 Tomcat 时环境变量不会生效”；health.jsp 在公网部署时应限制访问。前两条已补进 DEPLOY.md 9.1，第三条见 DEPLOY.md 9.10。
 
 我部署搭档项目的记录：搭档项目 <https://github.com/gushi396/class-score-system>（HEAD 46adfb0），在 Windows 11 + JDK 11.0.33 + Tomcat 9.0.123 + MySQL 8.4.13 上从 `git clone` 按其 DEPLOY.md 部署：打包、部署、curl 验证通过；演示账号登录失败的原因与文档建议已提交 [Issue #1](https://github.com/gushi396/class-score-system/issues/1)（详见实验六报告）。搭档已在 4e50eb3 / b1103e7 中恢复 `BCrypt.checkpw`。
 
