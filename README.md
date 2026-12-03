@@ -56,16 +56,17 @@
 
 ## 配对部署验证
 
-> 课程实验六~八要求：本项目由搭档按 DEPLOY.md 独立部署。以下内容由搭档部署完成后填写。
+> 课程实验六~八要求：本项目由搭档按 DEPLOY.md 独立部署。
 
-- 本项目已由 **（搭档姓名）** 在 **（环境：例如 Windows 11 + JDK 11 + Tomcat 9.0.x + MySQL 8.0）** 中独立部署成功（**成功 / 部分成功 / 未成功**）。
-- 部署记录：（搭档仓库中的部署记录链接 / issue 链接）
-- 证据截图：（链接或 `docs/pair-deploy/` 下的截图）
-- 搭档反馈及本项目据此做的修改：（填写）
+- 本项目已由 **刘志翎**（GitHub [gushi396](https://github.com/gushi396)，学号 24110741114）于 **2026-12-03** 在 **Windows 11 + Eclipse Temurin JDK 11.0.33.1 + Maven 3.9.16 + Tomcat 9.0.124 + MySQL 8.0.46（3306）** 中按 DEPLOY.md 第 8A 节（Windows 手动）独立部署，结果：**成功**。
+- 验证：`mvn -B clean package` BUILD SUCCESS；`sql/init.sql` 建出 7 张表、10 个用户；`/cs/health.jsp` 返回 `status=UP`、`servletApi=4.0`；`user01 / 123456` 登录进入帮助中心。
+- 部署中遇到的问题：① 8080 已被搭档自己的项目占用（DEPLOY.md 9.1），处理为在同一个 Tomcat 中追加 `/cs` 上下文；② 仓库 `dbcpconfig.properties` 密码为空，未注入 `CS_DB_*` 时 health 为 DOWN（9.2），因复用已运行的 Tomcat 无法追加环境变量，改用本地 properties 回退后恢复 UP。
+- 部署记录：搭档实验六报告（[class-score-system/reports](https://github.com/gushi396/class-score-system/tree/main/reports) 中的 `24110741114刘志翎JavaEE实验6.docx`）。
+- 证据截图：[health.jsp UP](docs/pair-deploy/partner-health-up.png) · [user01 登录后首页](docs/pair-deploy/partner-user01-login.png)
+- 搭档反馈：DEPLOY.md 可复现性评分 5/5；建议补充“同一 Tomcat 追加第二个上下文”的并存部署方式，并说明“复用已运行的 Tomcat 时环境变量不会生效”；health.jsp 在公网部署时应限制访问。
 
-我部署搭档项目的记录：搭档项目 <https://github.com/gushi396/class-score-system>（HEAD 46adfb0），在 Windows 11 + JDK 11.0.33 + Tomcat 9.0.123 + MySQL 8.4.13 上从 `git clone` 按其 DEPLOY.md 部署：打包、部署、curl 验证通过；演示账号登录失败的原因与文档建议已提交 [Issue #1](https://github.com/gushi396/class-score-system/issues/1)（详见实验六报告）。
+我部署搭档项目的记录：搭档项目 <https://github.com/gushi396/class-score-system>（HEAD 46adfb0），在 Windows 11 + JDK 11.0.33 + Tomcat 9.0.123 + MySQL 8.4.13 上从 `git clone` 按其 DEPLOY.md 部署：打包、部署、curl 验证通过；演示账号登录失败的原因与文档建议已提交 [Issue #1](https://github.com/gushi396/class-score-system/issues/1)（详见实验六报告）。搭档已在 4e50eb3 / b1103e7 中恢复 `BCrypt.checkpw`。
 
-> 搭档部署本项目时，Windows 电脑请按 [DEPLOY.md 第 8A 节](DEPLOY.md#8a-方式-dwindows-1011-手动部署) 操作，部署后打开 `http://localhost:8080/cs/health.jsp` 截图（地址栏可见）。
 
 ---
 
