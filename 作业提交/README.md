@@ -22,4 +22,4 @@
 - 实验四至八使用同一个个人项目，即本仓库根目录的 cs-jsp，部署见 [DEPLOY.md](../DEPLOY.md)，项目说明见 [README.md](../README.md)。
 - 技术基线：Java EE 8（javax.*）+ Tomcat 9 + JDK 11 + Maven 3.8+ + MySQL 8，未使用 Jakarta EE。
 - 实验八报告中记录的代码最终提交为 `8ba36504f44ed605456dc2cc1ad442bb72aca793`（8ba3650）。此后的提交只修改文档与作业文件（DEPLOY.md Windows 章节、README、本文件夹、.gitignore），`src/` 代码未变，可用 `git diff 8ba3650 HEAD --stat -- src pom.xml` 核对（输出为空）。
-- 实验七「搭档部署本项目」部分待搭档刘志翎部署完成后补充，届时更新实验七、实验八报告及根目录 README「配对部署验证」小节。
+- 配对部署：搭档刘志翎已于 2026-12-03 按 DEPLOY.md 独立部署本项目成功，结果见实验七任务 1 与根目录 README「配对部署验证」小节。
